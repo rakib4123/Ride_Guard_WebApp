@@ -1,0 +1,75 @@
+name: rideguard
+
+# Copy these files next to ./src (DEPLOY.md step 1). Only this machine can reach the port;
+# the public reaches it through a Cloudflare Tunnel.
+x-common: &common
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  proxy:
+    <<: *common
+    image: caddy:2-alpine
+    ports:
+      - "127.0.0.1:3300:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on: [api, web]
+    mem_limit: 128m
+
+  web:
+    <<: *common
+    image: rideguard-web:latest
+    build:
+      context: ./src
+      dockerfile: ../Dockerfile
+      target: web
+      args:
+        NEXT_PUBLIC_API_URL: /api
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+        NEXT_PUBLIC_CARTO_KEY: ${NEXT_PUBLIC_CARTO_KEY}
+    mem_limit: 512m
+
+  api:
+    <<: *common
+    image: rideguard-api:latest
+    build:
+      context: ./src
+      dockerfile: ../Dockerfile
+      target: api
+    environment:
+      CORS_ORIGINS: ${SITE_URL:-https://rideguard.mrhtech.xyz}
+      MODEL_SERVICE_URL: http://model:8000
+      MODEL_SERVICE_TOKEN: ${MODEL_SERVICE_TOKEN}
+      RIDER_ID_SALT: ${RIDER_ID_SALT}
+      TRIPS_DATA_FILE: /data/trips.json
+      TRAFFIC_DAILY_LIMIT: "300"
+      GOOGLE_MAPS_SERVER_KEY: ${GOOGLE_MAPS_SERVER_KEY:-}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:-}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+    mem_limit: 384m
+
+  model:
+    <<: *common
+    image: rideguard-model:latest
+    build:
+      context: ./src/apps/model
+      dockerfile: ../../../Dockerfile.model
+    environment:
+      MODEL_SERVICE_TOKEN: ${MODEL_SERVICE_TOKEN}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+    mem_limit: 1g

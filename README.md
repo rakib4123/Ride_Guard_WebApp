@@ -14,10 +14,9 @@ you ride. It works in your phone's browser, like a lightweight app.
 
 ## Try it
 
-👉 **[Open RideGuard](https://ride-guard-web-app-web.vercel.app)**
+👉 **[Open RideGuard](https://rideguard.mrhtech.xyz)**
 
-Works best on a phone. The first time you open it after a while it may take ~30–60 seconds to wake
-up — just wait and refresh once.
+Works best on a phone.
 
 ---
 
