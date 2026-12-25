@@ -31,7 +31,7 @@ export function MapScreen({ map, top, sheet, sheetMore, floating }: {
     <div className="relative h-[100dvh] w-full overflow-hidden bg-canvas">
       <div className="absolute inset-0">{map}</div>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-[1250] px-3"
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-[1250] px-3 sideways:left-[55%]"
         style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
         <div className="mx-auto flex max-w-2xl items-start gap-2">
           <div className="pointer-events-auto min-w-0 flex-1">{top}</div>

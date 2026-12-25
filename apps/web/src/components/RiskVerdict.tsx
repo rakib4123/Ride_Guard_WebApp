@@ -63,7 +63,7 @@ export function RiskVerdict({
 
       {verdict.score !== null && (
         <div className="flex-none text-right leading-none opacity-90">
-          <div className="font-mono text-base font-bold tabular">{verdict.score}</div>
+          <div className="font-num text-base font-bold tabular">{verdict.score}</div>
           <div className="text-[9px]">/100</div>
         </div>
       )}

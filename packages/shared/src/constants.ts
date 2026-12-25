@@ -34,4 +34,4 @@ export const ROUTE_MAX_KM = 150;
 
 /** Model + schema versions stamped onto every trip log. */
 export const MODEL_VERSION = 'rideguard-2026-11';
-export const TRIP_SCHEMA_VERSION = '2.0';
+export const TRIP_SCHEMA_VERSION = '2.1';

@@ -15,7 +15,7 @@ export function Card({
       {(title || action) && (
         <header className="mb-3 flex items-center justify-between">
           {title && (
-            <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-muted">
+            <h2 className="font-display text-lg font-bold text-text">
               {title}
             </h2>
           )}

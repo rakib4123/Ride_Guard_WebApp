@@ -6,7 +6,15 @@
 
 import type { AdvisoryLevel, SeverityClass } from './scoring';
 
-export type IncidentType = 'none' | 'near_miss' | 'hard_brake' | 'swerve' | 'crash';
+export type IncidentType = 'none' | 'near_miss' | 'hard_brake' | 'swerve' | 'crash'
+  /** The rider was asked and did not say. Never to be read as "nothing happened". */
+  | 'not_answered';
+
+/** A warning the app gave during a ride. */
+export interface TripAlert {
+  type: 'phone' | 'speed' | 'area';
+  time: string;
+}
 
 export interface TripConsent {
   logging: boolean;
@@ -32,9 +40,10 @@ export interface TripCrowd {
 /** What the app measured — the model's inputs. Nothing here is asked of the rider. */
 export interface TripMeasuredContext {
   road_type: string;
-  speed_limit_kmh: number;
+  /** Null when the limit could not be looked up (then a breach cannot be judged either). */
+  speed_limit_kmh: number | null;
   bike_speed_kmh: number;
-  over_speed_limit: boolean;
+  over_speed_limit: boolean | null;
   phone_use: boolean;
   traffic_density: number;
   crowd: TripCrowd | null;
@@ -91,11 +100,19 @@ export interface TripLog {
     /** P(killed or seriously injured | crash) from the UK severity model, if available. */
     severity_ksi?: number | null;
     top_factors: { name: string; impact: number }[];
+    /**
+     * Set when the record is a whole ride: the prediction and context.measured
+     * describe its riskiest scored moment, and these are the totals around it.
+     * Null for a single reading. Absent before schema 2.1, whose rides recorded
+     * the parked bike after the ride and must not feed validation.
+     */
+    ride?: { scored_moment: 'riskiest'; readings: number; mean_R: number } | null;
     segments: PredictionSegment[];
   };
   outcome: {
     incident: {
-      occurred: boolean;
+      /** Null when the rider did not answer. */
+      occurred: boolean | null;
       type: IncidentType;
       severity_self_report: string;
       time: string | null;
@@ -111,6 +128,8 @@ export interface TripLog {
     speed_after_warning_kmh: number | null;
     rerouted_after_warning: boolean;
     advisory_acknowledged: boolean;
+    /** Warnings given during the ride; null for a single reading. Absent before schema 2.1. */
+    alerts?: TripAlert[] | null;
   };
 }
 

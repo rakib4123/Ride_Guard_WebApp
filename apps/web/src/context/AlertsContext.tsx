@@ -16,7 +16,8 @@ interface AlertsState {
   setChannels: (c: Channels) => void;
   /** Unlock audio + speech. Must run from a user gesture (a tap). */
   arm: () => void;
-  fire: (id: string, message: string, level: AlertLevel) => void;
+  /** Warn the rider. False when the same warning was given moments ago and is not repeated. */
+  fire: (id: string, message: string, level: AlertLevel) => boolean;
 }
 
 const Ctx = createContext<AlertsState | null>(null);
@@ -62,7 +63,7 @@ export function AlertsProvider({ children }: { children: React.ReactNode }) {
 
   const fire = useCallback((id: string, message: string, level: AlertLevel) => {
     const now = Date.now();
-    if (now - (last.current[id] || 0) < 9000) return; // de-dupe per type
+    if (now - (last.current[id] || 0) < 9000) return false; // de-dupe per type
     last.current[id] = now;
     setBanner({ id, message, level });
     if (timer.current) window.clearTimeout(timer.current);
@@ -77,6 +78,7 @@ export function AlertsProvider({ children }: { children: React.ReactNode }) {
       u.rate = 1.05;
       window.speechSynthesis.speak(u);
     }
+    return true;
   }, []);
 
   const value = useMemo<AlertsState>(

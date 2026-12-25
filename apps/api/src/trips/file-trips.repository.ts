@@ -21,11 +21,16 @@ export class FileTripsRepository implements TripsRepository {
   }
 
   private read(): TripLog[] {
+    if (!existsSync(this.file)) return [];
+    // A failure to READ (locked, no permission) must fail the call: answering
+    // "no trips" would let the next save replace them all.
+    const raw = readFileSync(this.file, 'utf-8');
     try {
-      if (!existsSync(this.file)) return [];
-      return JSON.parse(readFileSync(this.file, 'utf-8')) as TripLog[];
+      return JSON.parse(raw) as TripLog[];
     } catch (err) {
-      this.logger.error(`Failed reading trips file: ${String(err)}`);
+      const aside = `${this.file}.damaged-${Date.now()}`;
+      renameSync(this.file, aside);
+      this.logger.error(`Trips file is damaged (${String(err)}); kept as ${aside}, starting a new one.`);
       return [];
     }
   }

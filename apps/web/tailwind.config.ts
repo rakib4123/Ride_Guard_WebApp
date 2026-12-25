@@ -4,13 +4,15 @@ import { RISK_TOKENS } from './src/lib/riskTokens';
 /**
  * RideGuard design system — "rider's instrument cluster".
  * Light and map-legible, but the floating UI reads like a premium motorcycle
- * dashboard: deep ink, hairline borders, layered depth, mono data readouts,
+ * dashboard: deep ink, hairline borders, layered depth, road-sign numerals,
  * and a precise green/amber/red risk ramp.
  */
 const config: Config = {
   content: ['./src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      // A phone turned sideways, as on a handlebar mount: the sheet goes left, the map right.
+      screens: { sideways: { raw: '(orientation: landscape) and (max-height: 500px) and (min-width: 560px)' } },
       colors: {
         ink: '#FFFFFF',     // text on the accent
         canvas: '#EDF1F7',  // page background (cool off-white)
@@ -19,6 +21,7 @@ const config: Config = {
         line: '#E1E6EF',    // hairline borders
         text: '#0B1220',    // primary text (deep ink)
         muted: '#5B6675',   // secondary text
+        asphalt: '#14181D', // the ride screen after dark
         signal: '#2563EB',  // brand / primary / focus
         'signal-700': '#1D4ED8',
         // Sourced from RISK_TOKENS (src/lib/riskTokens.ts) so the measured,
@@ -33,7 +36,7 @@ const config: Config = {
       fontFamily: {
         display: ['var(--font-display)', 'system-ui', 'sans-serif'],
         body: ['var(--font-body)', 'system-ui', 'sans-serif'],
-        mono: ['var(--font-mono)', 'ui-monospace', 'monospace'],
+        num: ['var(--font-num)', 'var(--font-body)', 'sans-serif'],
       },
       borderRadius: { lg2: '0.875rem', xl2: '1.25rem', xl3: '1.5rem' },
       boxShadow: {

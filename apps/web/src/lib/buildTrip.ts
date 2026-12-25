@@ -1,4 +1,5 @@
 import type {
+  TripAlert,
   CreateTripInput,
   FeatureVector,
   LatLon,
@@ -7,6 +8,9 @@ import type {
   TripCrowd,
 } from '@rideguard/shared';
 import { dayOfWeek } from './format';
+
+/** What a rider can say about a ride. */
+export type RideIncident = 'none' | 'near_miss' | 'crash';
 
 interface BuildArgs {
   riderId: string;
@@ -18,12 +22,22 @@ interface BuildArgs {
   weather: { condition: string; tempC: number; rainMmHr: number };
   consent: { logging: boolean; raw_gps: boolean };
   startTime: string;
+  /** When the ride ended (now, if it is saved as it ends). */
+  endTime?: string;
+  /** False when the speed limit was never looked up: then neither it nor a breach is claimed. */
+  limitKnown?: boolean;
+  /** Totals over the ride's readings, when `point` is one moment of a ride. */
+  ride?: { readings: number; meanRisk: number } | null;
+  /** The rider's own answer to "did anything happen?", if they gave one. */
+  incident?: RideIncident;
+  /** Warnings given during the ride. */
+  alerts?: TripAlert[];
   distanceKm?: number;
   /** The crowd measured during the ride (D2D), if it was measured. */
   crowd?: TripCrowd | null;
 }
 
-/** Assemble a schema-2.0 trip record from current state + a prediction. */
+/** Assemble a schema-2.1 trip record from current state + a prediction. */
 export function buildTrip(a: BuildArgs): CreateTripInput {
   const pred = a.route ?? a.point;
   const R = a.route?.meanRisk ?? (a.point ? a.point.R : 0);
@@ -32,6 +46,7 @@ export function buildTrip(a: BuildArgs): CreateTripInput {
   const spatial = a.point?.spatialPrior
     ?? (a.route?.segments.length ? a.route.segments.reduce((s, x) => s + x.spatialPrior, 0) / a.route.segments.length : 0.5);
   const f = a.features;
+  const limitKnown = a.limitKnown ?? true;
 
   return {
     rider_id: a.riderId,
@@ -39,7 +54,7 @@ export function buildTrip(a: BuildArgs): CreateTripInput {
     consent: a.consent,
     trip: {
       start_time: a.startTime,
-      end_time: new Date().toISOString(),
+      end_time: a.endTime ?? new Date().toISOString(),
       origin: a.origin,
       destination: a.destination,
       distance_km: a.distanceKm ?? 0,
@@ -54,9 +69,9 @@ export function buildTrip(a: BuildArgs): CreateTripInput {
       },
       measured: {
         road_type: f.Road_Type,
-        speed_limit_kmh: f.Speed_Limit,
+        speed_limit_kmh: limitKnown ? f.Speed_Limit : null,
         bike_speed_kmh: f.Bike_Speed,
-        over_speed_limit: f.Bike_Speed > f.Speed_Limit,
+        over_speed_limit: limitKnown ? f.Bike_Speed > f.Speed_Limit : null,
         phone_use: f.Talk_While_Riding !== 'Never',
         traffic_density: f.Traffic_Density,
         crowd: a.crowd ?? null,
@@ -72,6 +87,7 @@ export function buildTrip(a: BuildArgs): CreateTripInput {
       scorer_version: pred?.scorerVersion ?? 'none',
       severity_ksi: a.point?.severity?.ksi ?? null,
       top_factors: pred?.topFactors ?? [],
+      ride: a.ride ? { scored_moment: 'riskiest', readings: a.ride.readings, mean_R: a.ride.meanRisk } : null,
       segments:
         a.route?.segments.map((s) => ({
           seg_id: s.segId,
@@ -85,8 +101,8 @@ export function buildTrip(a: BuildArgs): CreateTripInput {
     },
     outcome: {
       incident: {
-        occurred: false,
-        type: 'none',
+        occurred: a.incident ? a.incident !== 'none' : null,
+        type: a.incident ?? 'not_answered',
         severity_self_report: '',
         time: null,
         lat: null,
@@ -102,6 +118,7 @@ export function buildTrip(a: BuildArgs): CreateTripInput {
       rerouted_after_warning: false,
       // Not observed by the app, so not claimed.
       advisory_acknowledged: false,
+      alerts: a.alerts ?? null,
     },
   };
 }

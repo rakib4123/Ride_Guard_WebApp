@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { RideIncident } from '@/lib/buildTrip';
 import type { FeatureVector, LatLon, ScorePointResponse } from '@rideguard/shared';
 
 export interface SavedTrip {
@@ -17,6 +18,8 @@ export interface SavedTrip {
     distanceKm?: number;
     /** Verdict reason keys at save time (MessageKey values). */
     reasons?: string[];
+    /** What the rider said happened on the ride, if they answered. */
+    incident?: RideIncident;
   } | null;
 }
 
@@ -29,6 +32,7 @@ export async function saveTripToAccount(args: {
   startName?: string;
   distanceKm?: number;
   reasons?: string[];
+  incident?: RideIncident;
 }): Promise<void> {
   if (!supabase) throw new Error('Auth is not configured.');
   const { data: auth } = await supabase.auth.getUser();
@@ -46,6 +50,7 @@ export async function saveTripToAccount(args: {
       startName: args.startName,
       distanceKm: args.distanceKm,
       reasons: args.reasons,
+      incident: args.incident,
     },
   });
   if (error) throw error;

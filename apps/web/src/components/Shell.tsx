@@ -11,6 +11,8 @@ import { nextPath } from '@/lib/nav';
 
 /** How long the branded splash is held before content may take over. */
 const MIN_SPLASH_MS = 1200;
+/** Never keep a rider waiting longer than this for sign-in, e.g. with no signal. */
+const MAX_SPLASH_MS = 3000;
 
 const AUTH_ROUTES = ['/login', '/signup'];
 const FULL_BLEED = ['/now', '/', '/map', '/route']; // map-first screens manage their own chrome
@@ -28,7 +30,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
     const t = setTimeout(() => setMinSplashDone(true), MIN_SPLASH_MS);
     return () => clearTimeout(t);
   }, []);
-  const booting = !minSplashDone || (configured && loading);
+  const [gaveUpWaiting, setGaveUpWaiting] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setGaveUpWaiting(true), MAX_SPLASH_MS);
+    return () => clearTimeout(t);
+  }, []);
+  const booting = !minSplashDone || (configured && loading && !gaveUpWaiting);
 
   // Guests may use everything except their saved trips (that screen asks them
   // to sign in). Once signed in, the auth pages send the rider back to where

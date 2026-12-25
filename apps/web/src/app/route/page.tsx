@@ -229,7 +229,7 @@ export default function RoutePage() {
               <div className="grid grid-cols-3 gap-2 text-center">
                 {([['route.mean', route.meanRisk], ['route.p90', route.p90Risk], ['route.max', route.maxRisk]] as const).map(([k, v]) => (
                   <div key={k} className="rounded-lg bg-panel2 py-2">
-                    <div className="font-mono tabular text-base text-text">{fmt.pct(v)}</div>
+                    <div className="font-num tabular text-base text-text">{fmt.pct(v)}</div>
                     <div className="text-[11px] text-muted">{t(k)}</div>
                   </div>
                 ))}

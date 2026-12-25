@@ -149,7 +149,7 @@ test('server-assigned fields are stamped, and each trip gets a unique id', async
   const svc = new TripsService(fakeRepo());
   const a = await svc.create(input({ logging: true, raw_gps: true }));
   const b = await svc.create(input({ logging: true, raw_gps: true }));
-  assert.equal(a.schema_version, '2.0');
+  assert.equal(a.schema_version, '2.1');
   assert.equal(a.model_version, 'rideguard-2026-11');
   assert.notEqual(a.trip_id, b.trip_id);
 });

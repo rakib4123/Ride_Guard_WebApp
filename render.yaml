@@ -1,5 +1,5 @@
 # Render Blueprint — deploys the NestJS API and the Python model service.
-# In Render: New + → Blueprint → pick your repo. Then set the two "sync: false"
+# In Render: New + → Blueprint → pick your repo. Then set the "sync: false"
 # env vars (see comments) and the web URL once Vercel is live.
 services:
   - type: web
@@ -31,6 +31,14 @@ services:
       # Shared secret with the model service (same value on both services).
       - key: MODEL_SERVICE_TOKEN
         sync: false
+      # Durable research trips (DEPLOY.md step 2). The key is SECRET: API only.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      # Most Google traffic calls per day.
+      - key: TRAFFIC_DAILY_LIMIT
+        value: "300"
       # Optional Google Routes API key for live traffic. Unset = no Google calls.
       - key: GOOGLE_MAPS_SERVER_KEY
         sync: false

@@ -21,9 +21,12 @@ import { FollowMe, UserMarker, type MarkerFix } from '@/components/map/UserMarke
 const CARTO_KEY = process.env.NEXT_PUBLIC_CARTO_KEY;
 // "Voyager": a colourful street map with clear road hierarchy, easier to read
 // at a glance than the pale light_all style.
-const TILE_URL =
-  'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png' +
+const tiles = (style: string) =>
+  `https://{s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}{r}.png` +
   (CARTO_KEY ? `?key=${encodeURIComponent(CARTO_KEY)}` : '');
+const TILE_URL = tiles('rastertiles/voyager');
+/** For the ride screen after dark, so the map does not dazzle. */
+const NIGHT_TILE_URL = tiles('dark_all');
 const TILE_ATTR =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
@@ -71,15 +74,11 @@ function ClickToSet({ onSet }: { onSet: (loc: LatLon) => void }) {
  * precision the data does not have. Three stacked translucent rings fade out
  * from the centre; strength is the hotspot's crash-count rank.
  */
-/** Blooms drawn: the busiest cells. Three circles each, so keep phones fast. */
-const MAX_BLOOMS = 200;
-
 function HotspotBlooms({ hotspots }: { hotspots: Hotspot[] }) {
   const ranked = useMemo(() => {
-    const top = [...hotspots].sort((a, b) => b.count - a.count).slice(0, MAX_BLOOMS);
-    const counts = top.map((h) => h.count).sort((a, b) => a - b);
+    const counts = hotspots.map((h) => h.count).sort((a, b) => a - b);
     const rank = (c: number) => (counts.length > 1 ? counts.indexOf(c) / (counts.length - 1) : 1);
-    return top.map((h) => ({ h, strength: rank(h.count) }));
+    return hotspots.map((h) => ({ h, strength: rank(h.count) }));
   }, [hotspots]);
   const color = RISK_TOKENS.High.surface;
   return (
@@ -163,18 +162,19 @@ export function PointPickerMap({
  * Non-interactive map that follows the rider, for ride mode's dimmed
  * background. Nothing on it can be tapped: the rider should not be using it.
  */
-export function BackdropMap({ center, riskRoads = [], me = null }: {
+export function BackdropMap({ center, riskRoads = [], me = null, night = false }: {
   center: LatLon;
   riskRoads?: { points: [number, number][]; color: string }[];
   /** The rider, drawn as a navigation arrow the map follows. */
   me?: MarkerFix | null;
+  night?: boolean;
 }) {
   const [k] = useState(() => `bd-${Math.random().toString(36).slice(2)}`);
   return (
     <MapContainer key={k} center={[center.lat, center.lon]} zoom={17} className="h-full w-full"
       zoomControl={false} dragging={false} scrollWheelZoom={false} doubleClickZoom={false}
       touchZoom={false} keyboard={false} boxZoom={false} attributionControl={false}>
-      <TileLayer url={TILE_URL} attribution={TILE_ATTR} />
+      <TileLayer url={night ? NIGHT_TILE_URL : TILE_URL} attribution={TILE_ATTR} />
       <RiskRoadsLayer roads={riskRoads} />
       {me ? <FollowMe target={me} follow zoom={17} /> : <Recenter center={[center.lat, center.lon]} />}
       <UserMarker fix={me} variant="arrow" />

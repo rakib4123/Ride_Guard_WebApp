@@ -4,16 +4,31 @@ import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { useLocale } from '@/i18n/LocaleContext';
 import { Card } from '@/components/Card';
+import { signInHref } from '@/lib/nav';
 import { CrowdSettingsPanel } from '@/components/CrowdSettingsPanel';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { AlertSettings } from '@/components/AlertSettings';
+import { RideDisplayForm } from '@/components/RideDisplayForm';
+import { InstallApp } from '@/components/InstallApp';
+import { EmergencyContactForm } from '@/components/EmergencyContactForm';
 
-/** Profile: Alerts, People around you, Language, limits, then Account. Nothing here feeds the score. */
+/** Profile: Ride screen, Emergency contact, Alerts, People around you, Language, limits, then Account. Nothing here feeds the score. */
 export default function ProfilePage() {
   const { locale, t } = useLocale();
   const { user, configured, signOut } = useAuth();
   return (
     <>
+      <Card title={t('prefs.title')}>
+        <RideDisplayForm />
+      </Card>
+
+      <div id="emergency" className="scroll-mt-4">
+        <Card title={t('sos.contact')}>
+          <p className="mb-3 text-sm text-muted">{t('sos.contactHelp')}</p>
+          <EmergencyContactForm />
+        </Card>
+      </div>
+
       <Card title={t('profile.alerts')}>
         <p className="mb-3 text-sm text-muted">{t('profile.alertsHelp')}</p>
         <AlertSettings />
@@ -25,10 +40,11 @@ export default function ProfilePage() {
       </Card>
 
       {/* Always both words, so a rider in the wrong language can find this. */}
-      <Card title={locale === 'bn' ? 'ভাষা · Language' : 'Language · ভাষা'}>
+      <Card title={locale === 'bn' ? 'ভাষা / Language' : 'Language / ভাষা'}>
         <LanguageToggle />
       </Card>
 
+      <InstallApp />
 
       {/* A standing caution, not a buried link. */}
       <section className="rounded-xl2 border border-risk-med/40 bg-risk-med/10 p-4">
@@ -55,7 +71,7 @@ export default function ProfilePage() {
           </div>
         ) : (
           <p className="text-sm text-muted">
-            {t('profile.notSignedIn')} <Link href="/login" className="font-medium text-signal">{t('profile.signIn')}</Link>
+            {t('profile.notSignedIn')} <Link href={signInHref('/profile')} className="font-medium text-signal">{t('profile.signIn')}</Link>
           </p>
         )}
       </Card>

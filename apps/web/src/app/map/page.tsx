@@ -8,8 +8,9 @@ import { useT } from '@/i18n/LocaleContext';
 import { fill } from '@/i18n/fill';
 import { api } from '@/lib/api';
 import { DHAKA_CENTER, getFix } from '@/lib/geo';
-import { reverseGeocodeDetailed, shortLabel } from '@/lib/geocode';
+import { coordLabel, reverseGeocodeDetailed, shortLabel } from '@/lib/geocode';
 import { fmt } from '@/lib/fmt';
+import { hotspotsAround } from '@/lib/mapHotspots';
 import { RISK_TOKENS } from '@/lib/riskTokens';
 import { buildVerdict, mapCause } from '@/lib/verdict';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -24,6 +25,9 @@ const PointPickerMap = dynamic(
   () => import('@/components/MapView').then((m) => m.PointPickerMap),
   { ssr: false, loading: () => <div className="h-full bg-canvas" /> },
 );
+
+/** Blooms drawn: the busiest cells around. Three circles each, so keep phones fast. */
+const MAX_BLOOMS = 200;
 
 export default function MapPage() {
   const { features: live } = useConditions();
@@ -84,21 +88,22 @@ export default function MapPage() {
     let active = true;
     reverseGeocodeDetailed(dLoc).then((r) => {
       if (!active) return;
-      setLocName(shortLabel(r.name));
-      setRoad({ Road_Type: r.roadType, Speed_Limit: r.speedLimit, Area: r.area });
-      setSpotCountry(r.country);
+      setLocName(r ? shortLabel(r.name) : coordLabel(dLoc));
+      setRoad(r && { Road_Type: r.roadType, Speed_Limit: r.speedLimit, Area: r.area });
+      setSpotCountry(r?.country ?? null);
     });
     return () => { active = false; };
   }, [dLoc]);
 
   const verdict = buildVerdict(result, features);
+  const blooms = useMemo(() => hotspotsAround(hotspots, regions, loc, MAX_BLOOMS), [hotspots, regions, loc]);
   // The crash data behind the pin: credited by region, absent outside them.
   const region = regionAt(regions, loc);
   const cause = result ? mapCause(result) : null;
 
   return (
     <MapScreen
-      map={<PointPickerMap value={loc} onChange={setLoc} level={result?.advisoryLevel} hotspots={hotspots} zoomControl={false} me={meFix} />}
+      map={<PointPickerMap value={loc} onChange={setLoc} level={result?.advisoryLevel} hotspots={blooms} zoomControl={false} me={meFix} />}
       floating={
         <MapFab onClick={() => me && setLoc({ lat: me.lat, lon: me.lon })} disabled={!me} label={t('now.recenter')}>
           <LocateIcon following={false} />
@@ -152,7 +157,7 @@ export default function MapPage() {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-panel2 py-2">
-      <div className="font-mono tabular text-base text-text">{value}</div>
+      <div className="font-num tabular text-base text-text">{value}</div>
       <div className="text-[11px] text-muted">{label}</div>
     </div>
   );

@@ -62,7 +62,7 @@ export function TripCard({ trip, onDelete }: { trip: SavedTrip; onDelete: () => 
         <div className="min-w-0 flex-1 px-3 py-2.5">
           <div className="flex items-baseline justify-between gap-3">
             <p className="min-w-0 truncate text-sm font-semibold text-text">{place}</p>
-            <span className="flex-none font-mono tabular text-sm text-text">
+            <span className="flex-none font-num tabular text-sm text-text">
               {trip.risk != null ? fmt.pct(trip.risk) : '—'}
             </span>
           </div>
@@ -70,6 +70,7 @@ export function TripCard({ trip, onDelete }: { trip: SavedTrip; onDelete: () => 
             <span aria-hidden="true">{token.icon} </span>
             {fmt.dateTime(new Date(trip.created_at), locale)}
             {km > 0 && ` · ${fill(t('trips.km'), { km: fmt.km(km) })}`}
+            {(d?.incident === 'near_miss' || d?.incident === 'crash') && ` · ${t(`incident.${d.incident}`)}`}
             {reasonKey && ` · ${t(reasonKey)}`}
           </p>
         </div>

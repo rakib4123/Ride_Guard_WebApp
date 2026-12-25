@@ -1,22 +1,26 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { LatLon, ScorePointResponse, SpatialGrid } from '@rideguard/shared';
+import type { FeatureVector, LatLon, ScorePointResponse, SpatialGrid } from '@rideguard/shared';
 import { useConditions } from '@/context/ConditionsContext';
 import { useT } from '@/i18n/LocaleContext';
 import { fill } from '@/i18n/fill';
-import { useDebounce } from '@/hooks/useDebounce';
 import { useMovedLocation } from '@/hooks/useMovedLocation';
 import { api } from '@/lib/api';
 import { fetchWeather, type WeatherNow } from '@/lib/weather';
 import { getFix, DHAKA_CENTER } from '@/lib/geo';
 import { fetchNearbyRoads, buildRiskRoads, distMeters, type RiskRoad } from '@/lib/roadrisk';
 import { useMe } from '@/context/LocationContext';
-import { reverseGeocodeDetailed, shortLabel } from '@/lib/geocode';
+import { coordLabel, reverseGeocodeDetailed, shortLabel } from '@/lib/geocode';
 import { roadConditionFromWeather } from '@/lib/deriveContext';
+import { LiveScorer, type LiveScorerState } from '@/lib/liveScorer';
+import { limitIsKnown, scoredLimit } from '@/lib/speedLimit';
+import type { Reading } from '@/lib/rideRecord';
 
 /** Refresh the place name / road type / limit after this much movement. */
 const GEOCODE_EVERY_M = 40;
+/** Try a failed road lookup again after this long, if the rider has not moved on. */
+const GEOCODE_RETRY_MS = 15_000;
 /** Weather changes over kilometres, and over minutes. */
 const WEATHER_EVERY_M = 1_000;
 const WEATHER_EVERY_MS = 10 * 60_000;
@@ -24,6 +28,10 @@ const WEATHER_EVERY_MS = 10 * 60_000;
 const ROADS_EVERY_M = 200;
 /** While following, move the reading only after real movement, not GPS jitter. */
 const FOLLOW_EVERY_M = 15;
+
+/** Exactly what one score is asked for. */
+interface ScoreInput { features: FeatureVector; loc: LatLon; limitKnown: boolean }
+type ScoreState = LiveScorerState<ScoreInput, ScorePointResponse>;
 
 /**
  * Everything the Now screen needs to produce a reading: where the rider is
@@ -41,10 +49,10 @@ export function useNowScore() {
   const [hasLocation, setHasLocation] = useState(false);
   const [locName, setLocName] = useState('');
   const [weather, setWeather] = useState<WeatherNow | null>(null);
-  const [result, setResult] = useState<ScorePointResponse | null>(null);
-  const [error, setError] = useState(false);
-  // In flight is not the same claim as "the last request failed".
-  const [scoring, setScoring] = useState(false);
+  // `scoring` (in flight) is not the same claim as `error` (the last request failed).
+  const [score, setScore] = useState<ScoreState>({ reading: null, stale: false, error: false, scoring: false });
+  /** Where the road type and limit were last looked up successfully. */
+  const [limitAt, setLimitAt] = useState<LatLon | null>(null);
   const [locating, setLocating] = useState(false);
   const [locNote, setLocNote] = useState<string | null>(null);
   const [regions, setRegions] = useState<SpatialGrid[]>([]);
@@ -106,37 +114,62 @@ export function useNowScore() {
   }, [weatherLoc, weatherTick, setConditions]);
 
   // Place name, road type and speed limit: every few tens of metres.
+  // Answers count in order, even once the rider has moved on: at speed the next
+  // lookup starts before a slow one returns, and dropping it would freeze the limit.
+  // A failed lookup changes nothing; the last limit holds for a few hundred metres.
   const geoLoc = useMovedLocation(loc, hasLocation, GEOCODE_EVERY_M);
+  const [geoRetry, setGeoRetry] = useState(0);
+  const geo = useRef({ asked: 0, applied: 0, at: null as LatLon | null, mounted: true });
+  useEffect(() => {
+    const g = geo.current;
+    g.mounted = true;
+    return () => { g.mounted = false; };
+  }, []);
   useEffect(() => {
     if (!geoLoc) return;
-    let active = true;
+    const g = geo.current;
+    const seq = ++g.asked;
+    let retry: number | undefined;
     reverseGeocodeDetailed(geoLoc).then((r) => {
-      if (!active) return;
+      if (!g.mounted || seq < g.applied) return;
+      if (!r) {
+        if (seq !== g.asked) return; // a newer lookup is already on its way
+        if (!limitIsKnown(g.at, geoLoc)) setLocName(coordLabel(geoLoc));
+        retry = window.setTimeout(() => setGeoRetry((n) => n + 1), GEOCODE_RETRY_MS);
+        return;
+      }
+      g.applied = seq;
+      g.at = geoLoc;
+      setLimitAt(geoLoc);
       setLocName(shortLabel(r.name));
       setConditions({ Road_Type: r.roadType, Speed_Limit: r.speedLimit, Area: r.area });
       if (r.country) setCountry(r.country);
     });
-    return () => { active = false; };
-  }, [geoLoc, setConditions, setCountry]);
+    return () => window.clearTimeout(retry);
+  }, [geoLoc, geoRetry, setConditions, setCountry]);
 
-  const scoreInput = useMemo(() => ({ features, loc, hasLocation }), [features, loc, hasLocation]);
-  const debScore = useDebounce(scoreInput, 500);
+  const limitKnown = limitIsKnown(limitAt, loc);
+  const scoreInput = useMemo<ScoreInput>(() => ({
+    features: { ...features, Speed_Limit: scoredLimit(features.Speed_Limit, limitKnown, features.Bike_Speed) },
+    loc, limitKnown,
+  }), [features, loc, limitKnown]);
+  const scorer = useRef<LiveScorer<ScoreInput, ScorePointResponse> | null>(null);
   useEffect(() => {
-    if (!debScore.hasLocation) return;
-    let active = true;
-    setError(false);
-    setScoring(true);
-    api.scorePoint(debScore.features, debScore.loc)
-      .then((r) => { if (active) setResult(r); })
-      .catch(() => {
-        if (!active) return;
-        // A failed re-score must not leave the PREVIOUS reading looking current.
-        setResult(null);
-        setError(true);
-      })
-      .finally(() => { if (active) setScoring(false); });
-    return () => { active = false; };
-  }, [debScore]);
+    const s = new LiveScorer((i: ScoreInput) => api.scorePoint(i.features, i.loc), setScore);
+    scorer.current = s;
+    return () => s.dispose();
+  }, []);
+  useEffect(() => {
+    if (hasLocation) scorer.current?.submit(scoreInput);
+  }, [scoreInput, hasLocation]);
+
+  /** The newest answer with what it was scored on, even if it has fallen behind. */
+  const latest = useMemo<Reading | null>(() => score.reading && {
+    ...score.reading.input, result: score.reading.result, at: score.reading.at,
+  }, [score.reading]);
+  /** The same, or null once it is too old to show as the reading right now. */
+  const reading = score.stale ? null : latest;
+  const result = reading?.result ?? null;
 
   const roadsLoc = useMovedLocation(loc, true, ROADS_EVERY_M);
   useEffect(() => {
@@ -168,7 +201,8 @@ export function useNowScore() {
   }, [me, trackLoc, t]);
 
   return {
-    loc, setLoc, trackLoc, hasLocation, locName, setLocName, weather, result, error, scoring,
+    loc, setLoc, trackLoc, hasLocation, locName, setLocName, weather, result, reading, latest, limitKnown,
+    error: score.error, scoring: score.scoring,
     locating: locating || (status === 'locating' && !hasLocation),
     locNote, setLocNote, useMyLocation, riskRoads, followMe, stopFollowing,
   };

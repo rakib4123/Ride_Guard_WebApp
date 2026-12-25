@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { LatLon, TrafficRouteResponse } from '@rideguard/shared';
+import { parseEnvNumber } from '../env';
 
 const ROUTES_URL = 'https://routes.googleapis.com/directions/v2:computeRoutes';
 
@@ -21,6 +22,9 @@ const FIELD_MASK =
 export class TrafficService {
   private readonly logger = new Logger(TrafficService.name);
   private readonly key = process.env.GOOGLE_MAPS_SERVER_KEY;
+  /** Google charges per call, and this endpoint is public: a hard stop per (UTC) day. */
+  private readonly dailyLimit = parseEnvNumber(process.env.TRAFFIC_DAILY_LIMIT, 300);
+  private today = { day: '', calls: 0 };
   /** Identical requests already on their way to Google share one call. */
   private readonly inFlight = new Map<string, Promise<TrafficRouteResponse>>();
 
@@ -38,6 +42,13 @@ export class TrafficService {
       .join(',');
     const pending = this.inFlight.get(k);
     if (pending) return pending;
+
+    const day = new Date().toISOString().slice(0, 10);
+    if (this.today.day !== day) this.today = { day, calls: 0 };
+    if (this.today.calls >= this.dailyLimit) {
+      return Promise.resolve({ available: false, reason: 'daily-limit' });
+    }
+    this.today.calls++;
 
     const p = this.fetchRoute(origin, destination).finally(() => this.inFlight.delete(k));
     this.inFlight.set(k, p);

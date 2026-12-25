@@ -3,9 +3,8 @@ import type { TripLog } from '@rideguard/shared';
 export const TRIPS_REPOSITORY = Symbol('TRIPS_REPOSITORY');
 
 /**
- * Persistence seam for trip logs. The default FileTripsRepository writes JSON
- * to disk for development. In production (Section 12), bind a database-backed
- * implementation (Postgres/Prisma) the project owner controls.
+ * Persistence seam for trip logs: a Supabase table when it is configured, else
+ * a JSON file on disk for development (trips.module.ts chooses).
  */
 export interface TripsRepository {
   save(trip: TripLog): Promise<TripLog>;

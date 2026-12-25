@@ -20,7 +20,7 @@ export function TopFactors({ factors }: { factors: RiskFactor[] }) {
         <li key={f.name}>
           <div className="mb-1 flex items-baseline justify-between gap-3">
             <span className="text-sm text-text">{t(`factor.${f.id}` as MessageKey) ?? f.name}</span>
-            <span className="font-mono tabular text-xs text-muted">
+            <span className="font-num tabular text-xs text-muted">
               +{Math.round(f.impact * 100)}
             </span>
           </div>

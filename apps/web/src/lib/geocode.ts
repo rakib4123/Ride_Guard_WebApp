@@ -98,22 +98,26 @@ export function areaFromAddress(a: Record<string, string> | undefined): Area {
 /** The model's speed-limit input range (the API refuses values outside it). */
 const clampLimit = (kmh: number) => Math.max(20, Math.min(120, Math.round(kmh)));
 
-/** Reverse geocode a point into a place name, road type, limit, area and country (one call). */
-export async function reverseGeocodeDetailed(loc: LatLon): Promise<ReverseResult> {
+/**
+ * Reverse geocode a point into a place name, road type, limit, area and country
+ * (one call). Null when the lookup fails: a made-up road would score, and warn,
+ * as if it were real.
+ */
+export async function reverseGeocodeDetailed(loc: LatLon): Promise<ReverseResult | null> {
   const url =
     `${NOMINATIM}/reverse?format=jsonv2&lat=${loc.lat}&lon=${loc.lon}` +
     `&accept-language=en&zoom=17&addressdetails=1&extratags=1`;
-  const fallback = (): ReverseResult => ({
-    name: coordLabel(loc), roadType: 'City Road', speedLimit: 40, area: 'Urban', country: null,
-  });
   try {
     const res = await fetch(url, { headers: { Accept: 'application/json' } });
-    if (!res.ok) return fallback();
+    if (!res.ok) return null;
     const d = (await res.json()) as {
+      /** Sent with a 200 when there is nothing at this point. */
+      error?: unknown;
       display_name?: string; category?: string; type?: string; addresstype?: string;
       address?: Record<string, string>;
       extratags?: { maxspeed?: string } | null;
     };
+    if (d.error || !d.address) return null;
     const tag = d.category === 'highway' || d.addresstype === 'road' ? d.type : undefined;
     const area = areaFromAddress(d.address);
     const country = d.address?.country_code?.toUpperCase() ?? null;
@@ -126,13 +130,13 @@ export async function reverseGeocodeDetailed(loc: LatLon): Promise<ReverseResult
       country,
     };
   } catch {
-    return fallback();
+    return null;
   }
 }
 
 /** Name-only reverse geocode (used where road type isn't needed). */
 export async function reverseGeocode(loc: LatLon): Promise<string> {
-  return (await reverseGeocodeDetailed(loc)).name;
+  return (await reverseGeocodeDetailed(loc))?.name ?? coordLabel(loc);
 }
 
 export const coordLabel = (loc: LatLon) => `${loc.lat.toFixed(4)}, ${loc.lon.toFixed(4)}`;
