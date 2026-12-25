@@ -1,10 +1,13 @@
 import type { Weather, TimeOfDay } from '@rideguard/shared';
 
-/** Map Open-Meteo WMO weather codes to the model's 3 weather classes. */
-function codeToWeather(code: number): Weather {
+/**
+ * Map Open-Meteo WMO weather codes to the model's 3 weather classes. Snow counts
+ * as rain (wet road), as it did in the severity model's training data.
+ */
+export function codeToWeather(code: number): Weather {
   if ([45, 48].includes(code)) return 'Foggy';
   if (
-    [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99].includes(
+    [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99].includes(
       code,
     )
   )

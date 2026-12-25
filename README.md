@@ -14,10 +14,9 @@ you ride. It works in your phone's browser, like a lightweight app.
 
 ## Try it
 
-👉 **[Open RideGuard](https://ride-guard-web-app-web.vercel.app)**
+👉 **[Open RideGuard](https://rideguard.mrhtech.xyz)**
 
-Works best on a phone. The first time you open it after a while it may take ~30–60 seconds to wake
-up — just wait and refresh once.
+Works best on a phone.
 
 ---
 
@@ -38,7 +37,8 @@ the time and the traffic are all measured by your phone.
   speed, weather, road, traffic).
 - **Route** — pick a start and destination to see your route colored by risk, so you can choose a
   safer way.
-- **Map** — tap anywhere in Dhaka to check the risk there, with crash-hotspot areas highlighted.
+- **Map** — tap anywhere to check the risk there. Crash-hotspot areas are highlighted in Dhaka,
+  Great Britain and New York City.
 - **Trips** — your saved rides, so you can look back at where and when risk was high.
 
 ### 4. Start a ride
@@ -49,7 +49,20 @@ you — by sound, voice, and vibration — when it matters:
 - 🚀 you're going over the speed limit,
 - ⚠️ you're entering a known crash blackspot.
 
-Tap **Stop ride** when you're done. You can save the ride to **Trips** to review later.
+The screen stays on while you ride, so keep RideGuard open: alerts stop if you switch to another app.
+
+The ride screen shows three things: the risk colour, your speed and the speed limit. Over the limit,
+the speed panel turns red. In **Profile → Ride screen** choose map or speed only, day or night
+brightness, and km/h or mph. It also works with the phone sideways on a handlebar mount.
+
+Tap **Stop ride** when you're done. RideGuard asks if anything happened (nothing, a near miss or a
+crash); answering is optional. You can save the ride to **Trips** to review later; it is saved as
+its riskiest moment.
+
+### 5. If you need help
+Tap **SOS** on the Now or ride screen, then choose to call the emergency number, text your location
+to your emergency contact (set in **Profile**), or share it. RideGuard never detects a crash or calls
+anyone by itself.
 
 > Set everything up **before** you ride. Once you tap Start, let the sound and vibration alerts do
 > the talking — don't look at the screen while riding.
@@ -60,11 +73,12 @@ Tap **Stop ride** when you're done. You can save the ride to **Trips** to review
 
 - **Allow location** when your browser asks — that's how the map follows you and reads your speed.
 - **Allow sound** (tap Start ride from a tap, not in silent mode) so voice and beep alerts work.
-- The **Sound / Voice / Buzz** toggles on the Now screen let you turn each alert type on or off.
+- The **Sound / Voice / Buzz** toggles in Profile let you turn each alert type on or off.
 - **People around you** (Profile): switch on sharing to count other RideGuard riders near you,
   and Bluetooth scanning (Android Chrome with *Experimental Web Platform features* on in
   `chrome://flags`) to count other phones. Phones on the same bus count as one.
-- **Add it to your home screen** (your browser's "Add to Home Screen") to open it like a normal app.
+- **Add it to your home screen** (your browser's "Add to Home Screen") to open it like a normal app, even
+  without a signal. Live scores still need internet.
 
 ---
 

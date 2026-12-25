@@ -2,12 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { BehaviourResult, FeatureVector } from '@rideguard/shared';
 import { BehaviourScorer } from './behaviour.scorer';
 import { MockScorer } from './mock.scorer';
+import { parseEnvNumber } from '../env';
 
-/** Parses an env var as a number, falling back to `fallback` for missing, empty, or non-numeric values. */
-function parseEnvNumber(raw: string | undefined, fallback: number): number {
-  const n = Number(raw);
-  return raw !== undefined && raw !== '' && Number.isFinite(n) ? n : fallback;
-}
 
 /**
  * Real Tier-1 scorer: calls the Python model sidecar (apps/model) over HTTP.

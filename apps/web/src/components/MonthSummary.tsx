@@ -38,7 +38,7 @@ export function MonthSummary({ summary }: { summary: Summary }) {
                   style={{ background: RISK_TOKENS[l].surface, color: RISK_TOKENS[l].onSurface }} aria-hidden="true">
                   {RISK_TOKENS[l].icon}
                 </span>
-                {t(`risk.${l}.title`)} <span className="font-mono tabular">{summary.counts[l]}</span>
+                {t(`risk.${l}.title`)} <span className="font-num tabular">{summary.counts[l]}</span>
               </li>
             ))}
           </ul>

@@ -23,4 +23,4 @@ export type TrafficRouteResponse =
       /** Live traffic mapped onto the model's 1 (light) .. 8 (gridlock) scale. */
       trafficDensity: number;
     }
-  | { available: false; reason: 'not-configured' | 'google-error' };
+  | { available: false; reason: 'not-configured' | 'google-error' | 'daily-limit' };

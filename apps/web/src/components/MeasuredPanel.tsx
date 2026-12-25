@@ -10,13 +10,18 @@ import { CrowdSettingsPanel } from '@/components/CrowdSettingsPanel';
  * What the model is scoring, read-only. Every value is measured by the phone;
  * there is nothing for the rider to fill in.
  */
-export function MeasuredPanel({ features: f, unit }: { features: FeatureVector; unit: SpeedUnit }) {
+export function MeasuredPanel({ features: f, unit, limitKnown = true }: {
+  features: FeatureVector;
+  unit: SpeedUnit;
+  /** False when the limit here could not be looked up. */
+  limitKnown?: boolean;
+}) {
   const t = useT();
   const u = t(unit === 'mph' ? 'ride.speedUnitMph' : 'ride.speedUnit');
   const opt = (v: string) => t(`opt.${v}` as MessageKey);
   const rows: [MessageKey, string][] = [
     ['field.speed', `${inUnit(f.Bike_Speed, unit)} ${u}`],
-    ['field.speedLimit', `${inUnit(f.Speed_Limit, unit)} ${u}`],
+    ['field.speedLimit', limitKnown ? `${inUnit(f.Speed_Limit, unit)} ${u}` : '—'],
     ['field.roadType', opt(f.Road_Type)],
     ['field.area', opt(f.Area)],
     ['field.weather', opt(f.Weather)],

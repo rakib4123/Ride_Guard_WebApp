@@ -69,6 +69,15 @@ button, a, [role="button"] { transition: background-color .18s ease, color .18s 
 @keyframes rg-fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .rg-fade-up { animation: rg-fade-up .32s cubic-bezier(.22,1,.36,1) both; }
 
-/* Over the limit in ride mode: a slow, unmissable pulse. */
-@keyframes rg-alarm { 0%,100% { box-shadow: 0 0 0 0 rgba(217,45,32,.55); } 50% { box-shadow: 0 0 0 12px rgba(217,45,32,0); } }
-.rg-alarm { animation: rg-alarm 1.2s ease-out infinite; }
+/* The start-up mark: the needle sweeps once. */
+.rg-needle { transform-origin: 12px 14px; animation: rg-needle .9s cubic-bezier(.22,1,.36,1); }
+@keyframes rg-needle { from { transform: rotate(-120deg); } to { transform: none; } }
+
+/* Ride screen: the speed takes all the room three digits can have. */
+.rg-speed { font-size: min(33vw, 21dvh, 14rem); line-height: .95; padding-top: .08em; margin-bottom: -.08em;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+@media (orientation: landscape) { .rg-speed { font-size: min(14.5vw, 42dvh, 18rem); } }
+
+/* CARTO's dark map is made for a desk; lift the roads for a phone on a bike. */
+.rg-night .leaflet-tile-pane { filter: brightness(1.7); }
+.rg-night .leaflet-container { background: #14181D; }

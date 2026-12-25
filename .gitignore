@@ -8,9 +8,10 @@ coverage/
 .env
 .env.local
 apps/api/data/trips.json
-apps/api/data/trips.json.*.tmp
+apps/api/data/trips.json.*
 /data/
 *.tsbuildinfo
+next-env.d.ts
 .DS_Store
 
 # python

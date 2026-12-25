@@ -82,7 +82,7 @@ export function BottomSheet({
     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1200]">
       <div
         ref={sheet}
-        className="pointer-events-auto relative mx-auto flex max-h-[85dvh] max-w-2xl flex-col rounded-t-3xl bg-white"
+        className="pointer-events-auto relative mx-auto flex max-h-[85dvh] max-w-2xl flex-col rounded-t-3xl bg-white sideways:mx-0 sideways:max-h-[98dvh] sideways:w-[55%] sideways:rounded-tl-none"
         style={{
           transform: `translateY(${mounted ? y : closedY + 160}px)`,
           transition: dragY != null ? 'none' : 'transform .42s cubic-bezier(.22,1,.36,1)',
@@ -90,7 +90,7 @@ export function BottomSheet({
           touchAction: 'none',
         }}
       >
-        {floating && <div className="absolute -top-16 right-3 flex flex-col gap-2">{floating}</div>}
+        {floating && <div className="absolute bottom-full right-3 mb-3 flex gap-2 sideways:bottom-auto sideways:left-full sideways:right-auto sideways:top-14 sideways:ml-3">{floating}</div>}
 
         <div ref={peekRef} className="flex-none px-4 pb-1 pt-2"
           onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
@@ -107,8 +107,9 @@ export function BottomSheet({
         </div>
 
         {hasBody && (
+          // Hidden below the screen when closed: keep keyboard focus out of it too.
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4" style={{ touchAction: 'pan-y' }}
-            aria-hidden={!open}>
+            aria-hidden={!open} inert={!open}>
             <div className={open ? 'rg-fade-up space-y-4 border-t border-line pb-3 pt-3' : 'space-y-4 border-t border-line pb-3 pt-3'}>
               {children}
             </div>

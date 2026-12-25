@@ -48,6 +48,7 @@ function Trips() {
   const [trips, setTrips] = useState<SavedTrip[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -60,8 +61,13 @@ function Trips() {
   useEffect(() => { load(); }, [load]);
 
   const remove = async (id: string) => {
-    await deleteTrip(id);
-    setTrips((rows) => rows.filter((x) => x.id !== id));
+    setDeleteFailed(false);
+    try {
+      await deleteTrip(id);
+      setTrips((rows) => rows.filter((x) => x.id !== id));
+    } catch {
+      setDeleteFailed(true);
+    }
   };
 
   const summary = useMemo(() => monthSummary(trips), [trips]);
@@ -78,6 +84,7 @@ function Trips() {
       ) : (
         <>
           <MonthSummary summary={summary} />
+          {deleteFailed && <p role="alert" className="text-sm text-risk-high">{t('trips.deleteFailed')}</p>}
           <ul className="space-y-2">
             {trips.map((trip) => (
               <TripCard key={trip.id} trip={trip} onDelete={() => remove(trip.id)} />
