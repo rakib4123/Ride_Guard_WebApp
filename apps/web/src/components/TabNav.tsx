@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useT } from '@/i18n/LocaleContext';
 import type { MessageKey } from '@/i18n/messages/en';
 
-const tabs: { href: string; label: MessageKey; icon: () => JSX.Element }[] = [
+const tabs: { href: string; label: MessageKey; icon: () => React.JSX.Element }[] = [
   { href: '/now', label: 'nav.now', icon: GaugeIcon },
   { href: '/route', label: 'nav.route', icon: RouteIcon },
   { href: '/map', label: 'nav.map', icon: MapIcon },

@@ -28,9 +28,6 @@ export function BottomSheet({
   const sheet = useRef<HTMLDivElement>(null);
   const peekRef = useRef<HTMLDivElement>(null);
   const spacer = useRef<HTMLDivElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
-  // Hidden below the screen when closed: keep keyboard focus out of it too.
-  useEffect(() => { bodyRef.current?.toggleAttribute('inert', !open); }, [open, children != null]); // eslint-disable-line react-hooks/exhaustive-deps
   const [closedY, setClosedY] = useState(0);
   const [dragY, setDragY] = useState<number | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -110,8 +107,9 @@ export function BottomSheet({
         </div>
 
         {hasBody && (
-          <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4" style={{ touchAction: 'pan-y' }}
-            aria-hidden={!open}>
+          // Hidden below the screen when closed: keep keyboard focus out of it too.
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4" style={{ touchAction: 'pan-y' }}
+            aria-hidden={!open} inert={!open}>
             <div className={open ? 'rg-fade-up space-y-4 border-t border-line pb-3 pt-3' : 'space-y-4 border-t border-line pb-3 pt-3'}>
               {children}
             </div>
